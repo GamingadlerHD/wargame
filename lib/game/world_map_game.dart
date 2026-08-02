@@ -8,10 +8,12 @@ import '../utils/coordinate_utils.dart';
 import 'geojson_layer.dart';
 import 'grid_overlay.dart';
 import 'water_background.dart';
+import '../models/territory.dart';
+import 'map_tap_layer.dart';
 
 class WorldMapGame extends FlameGame
     with PanDetector, ScrollDetector, ScaleDetector {
-  final List<GeoPolygon> polygons;
+  final List<Territory> territories;
   final LatLng initialCenter;
   final LatLngBounds cameraBounds;
   final double minZoom;
@@ -25,9 +27,10 @@ class WorldMapGame extends FlameGame
 
   double _baseZoom = 1.0;
   bool _scaleActive = false;
+  Territory? _selectedTerritory;
 
   WorldMapGame({
-    required this.polygons,
+    required this.territories,
     required this.initialCenter,
     required this.cameraBounds,
     this.minZoom = 0.8,
@@ -47,8 +50,14 @@ class WorldMapGame extends FlameGame
     // Layers: water → grid → land
     mapWorld.add(WaterBackground());
     mapWorld.add(GridOverlay());
-    if (polygons.isNotEmpty) {
-      mapWorld.add(GeoJsonLayer(polygons, mapCamera));
+    if (territories.isNotEmpty) {
+      mapWorld.add(GeoJsonLayer(territories, mapCamera));
+      mapWorld.add(
+        MapTapLayer(
+          territories: territories,
+          onTerritorySelected: _selectTerritory,
+        ),
+      );
     }
 
     // Initial camera position
@@ -71,6 +80,25 @@ class WorldMapGame extends FlameGame
       ..position = Vector2(startPos.x, startPos.y);
 
     _baseZoom = initialZoom;
+  }
+
+  void _selectTerritory(Territory? territory) {
+    _selectedTerritory = territory;
+
+    if (territory == null) {
+      debugPrint('Clicked water');
+      return;
+    }
+
+    debugPrint(
+      'Selected ${territory.name}: '
+      '${territory.population} population, '
+      '${territory.troops} troops',
+    );
+
+    // Examples:
+    // territory.troops += 100;
+    // territory.buildings.add(Building(type: 'Barracks'));
   }
 
   @override

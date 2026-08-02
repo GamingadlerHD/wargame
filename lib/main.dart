@@ -60,10 +60,10 @@ class _MapScreenState extends State<MapScreen> {
     // ───────────────────────────────────────────────────────────
 
     final parser = GeoJsonParser();
-    final polygons = parser.parse(geoJsonString);
+    final territories = parser.parse(geoJsonString);
 
     return WorldMapGame(
-      polygons: polygons,
+      territories: territories,
       initialCenter: initialCenter,
       cameraBounds: cameraBounds,
       infiniteDrag: infiniteDrag,

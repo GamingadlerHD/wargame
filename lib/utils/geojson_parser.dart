@@ -1,65 +1,122 @@
 import 'dart:convert';
+import 'dart:ui';
 import 'package:flame/components.dart';
-import '../models/geojson_models.dart';
+import '../models/territory.dart';
 import 'coordinate_utils.dart';
+import '../models/geojson_models.dart';
 
 class GeoJsonParser {
-  List<GeoPolygon> parse(String geoJsonString) {
-    final json = jsonDecode(geoJsonString);
-    final List<GeoPolygon> polygons = [];
+  List<Territory> parse(String geoJsonString) {
+    final json = jsonDecode(geoJsonString) as Map<String, dynamic>;
+    final territories = <Territory>[];
 
     if (json['type'] == 'FeatureCollection') {
-      for (final feature in json['features']) {
-        polygons.addAll(_parseFeature(feature));
+      for (final feature in json['features'] as List<dynamic>) {
+        territories.addAll(_parseFeature(feature as Map<String, dynamic>));
       }
     } else if (json['type'] == 'Feature') {
-      polygons.addAll(_parseFeature(json));
+      territories.addAll(_parseFeature(json));
     }
 
-    return polygons;
+    return territories;
   }
 
-  List<GeoPolygon> _parseFeature(Map<String, dynamic> feature) {
-    final geometry = feature['geometry'];
+  List<Territory> _parseFeature(Map<String, dynamic> feature) {
+    final geometry = feature['geometry'] as Map<String, dynamic>?;
     if (geometry == null) return [];
 
+    final properties = (feature['properties'] as Map<String, dynamic>?) ?? {};
+
+    final id =
+        (feature['id'] ??
+                properties['ISO_A3'] ??
+                properties['iso_a3'] ??
+                properties['NAME'] ??
+                properties['name'] ??
+                'unknown')
+            .toString();
+
+    final name =
+        (properties['NAME'] ?? properties['ADMIN'] ?? properties['name'] ?? id)
+            .toString();
+
+    final coordinates = geometry['coordinates'] as List<dynamic>;
     final type = geometry['type'];
 
     if (type == 'Polygon') {
-      final poly = _parsePolygon(geometry['coordinates']);
-      return poly != null ? [poly] : [];
-    } else if (type == 'MultiPolygon') {
-      final List<GeoPolygon> result = [];
-      for (final polygonCoords in geometry['coordinates']) {
-        final poly = _parsePolygon(polygonCoords);
-        if (poly != null) result.add(poly);
+      final territory = _parsePolygon(coordinates, id: id, name: name);
+      return territory == null ? [] : [territory];
+    }
+
+    if (type == 'MultiPolygon') {
+      final result = <Territory>[];
+
+      for (var i = 0; i < coordinates.length; i++) {
+        final territory = _parsePolygon(
+          coordinates[i] as List<dynamic>,
+          // A multipolygon needs unique IDs for every separated island.
+          id: '${id}_$i',
+          name: name,
+        );
+
+        if (territory != null) {
+          result.add(territory);
+        }
       }
+
       return result;
     }
 
     return [];
   }
 
-  GeoPolygon? _parsePolygon(List<dynamic> rings) {
+  Territory? _parsePolygon(
+    List<dynamic> rings, {
+    required String id,
+    required String name,
+  }) {
     if (rings.isEmpty) return null;
 
-    final outerRing = _parseRing(rings[0]);
+    final outerRing = _parseRing(rings.first as List<dynamic>);
     if (outerRing.length < 3) return null;
 
     final holes = <List<Vector2>>[];
-    for (int i = 1; i < rings.length; i++) {
-      final hole = _parseRing(rings[i]);
-      if (hole.length >= 3) holes.add(hole);
+
+    for (final ring in rings.skip(1)) {
+      final hole = _parseRing(ring as List<dynamic>);
+      if (hole.length >= 3) {
+        holes.add(hole);
+      }
     }
 
-    return GeoPolygon(outerRing: outerRing, holes: holes);
+    final path = Path()
+      ..addPolygon(outerRing.map((point) => point.toOffset()).toList(), true);
+
+    for (final hole in holes) {
+      path.addPolygon(hole.map((point) => point.toOffset()).toList(), true);
+    }
+
+    final bounds = path.getBounds();
+
+    return Territory(
+      id: id,
+      name: name,
+      outerRing: outerRing,
+      holes: holes,
+      path: path,
+      boundingBox: bounds,
+      population: 100000,
+      troops: 0,
+    );
   }
 
   List<Vector2> _parseRing(List<dynamic> coordinates) {
-    return coordinates.map((c) {
-      final lng = (c[0] as num).toDouble();
-      final lat = (c[1] as num).toDouble();
-      return CoordinateUtils.latLngToGame(LatLng(lat, lng));
+    return coordinates.map((coordinate) {
+      final pair = coordinate as List<dynamic>;
+
+      return CoordinateUtils.latLngToGame(
+        LatLng((pair[1] as num).toDouble(), (pair[0] as num).toDouble()),
+      );
     }).toList();
   }
 }
