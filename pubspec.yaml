@@ -1,0 +1,26 @@
+name: wargame
+description: "A new Flutter project."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flame: ^1.38.0
+  flutter:
+    sdk: flutter
+  flutter_map: ^8.3.1
+  latlong2: ^0.10.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/borders_ARG_2_simple750.geojson
+    - assets/borders_ARG_2_simple5000.geojson
+    - assets/worldSimple.geojson
