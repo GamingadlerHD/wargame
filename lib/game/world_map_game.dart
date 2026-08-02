@@ -31,7 +31,7 @@ class WorldMapGame extends FlameGame
     required this.initialCenter,
     required this.cameraBounds,
     this.minZoom = 0.8,
-    this.maxZoom = 80.0,
+    this.maxZoom = 8000.0,
     this.infiniteDrag = false,
   });
 
@@ -48,7 +48,7 @@ class WorldMapGame extends FlameGame
     mapWorld.add(WaterBackground());
     mapWorld.add(GridOverlay());
     if (polygons.isNotEmpty) {
-      mapWorld.add(GeoJsonLayer(polygons));
+      mapWorld.add(GeoJsonLayer(polygons, mapCamera));
     }
 
     // Initial camera position

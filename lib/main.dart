@@ -68,7 +68,7 @@ class _MapScreenState extends State<MapScreen> {
       cameraBounds: cameraBounds,
       infiniteDrag: infiniteDrag,
       minZoom: 1.5,
-      maxZoom: 120.0,
+      maxZoom: 8000.0,
     );
   }
 
