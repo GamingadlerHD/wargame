@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -12,10 +13,29 @@ import { AuthService } from './auth.service';
 import { PassportLocalGuard } from './guards/passport-local.guard';
 import { PassportJwtAuthGuard } from './guards/passport-jwt.guard';
 import { PassportJwtRefreshGuard } from './guards/passport-jwt-refresh.guard';
+import { RegisterDto, ActivateDto, ResendCodeDto } from './register.dto';
 
 @Controller('auth')
 export class PassportAuthController {
-  constructor(private authService: AuthService) { }
+  constructor(private authService: AuthService) {}
+
+  @HttpCode(HttpStatus.CREATED)
+  @Post('register')
+  async register(@Body() dto: RegisterDto) {
+    return this.authService.register(dto);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('activate')
+  async activate(@Body() dto: ActivateDto) {
+    return this.authService.activate(dto);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('resend-code')
+  async resendCode(@Body() dto: ResendCodeDto) {
+    return this.authService.resendCode(dto);
+  }
 
   @HttpCode(HttpStatus.OK)
   @Post('login')
