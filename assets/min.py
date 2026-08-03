@@ -2,7 +2,7 @@ import json
 from pyproj import Transformer
 
 input_file = "123.geojson"
-output_file = "worldSimple.geojson"
+output_file = "worldSimple_1222.geojson"
 
 # Change this if your source CRS is different
 source_crs = "EPSG:3857"
@@ -15,10 +15,9 @@ transformer = Transformer.from_crs(
 )
 
 def convert_coords(coords):
-    """
-    Recursively converts GeoJSON coordinates:
-    [x, y] -> [longitude, latitude]
-    """
+    if not coords:   # Empty list
+        return coords
+
     if isinstance(coords[0], (int, float)):
         lon, lat = transformer.transform(coords[0], coords[1])
         return [lon, lat]
@@ -33,7 +32,6 @@ with open(input_file, "r", encoding="utf-8") as f:
 data["features"] = [
     feature for feature in data["features"]
     if feature.get("geometry") is not None
-    and feature["geometry"].get("type") != "MultiPolygon"
 ]
 
 # Convert coordinates

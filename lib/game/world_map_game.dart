@@ -11,8 +11,7 @@ import 'water_background.dart';
 import '../models/territory.dart';
 import 'map_tap_layer.dart';
 
-class WorldMapGame extends FlameGame
-    with PanDetector, ScrollDetector, ScaleDetector {
+class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
   final List<Territory> territories;
   final LatLng initialCenter;
   final LatLngBounds cameraBounds;
@@ -105,23 +104,32 @@ class WorldMapGame extends FlameGame
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     if (isLoaded) {
+      final zoomX = size.x / _boundsRect.width;
+      final zoomY = size.y / _boundsRect.height;
+      final fitZoom = math.max(zoomX, zoomY);
+      _minAllowedZoom = fitZoom.clamp(minZoom, maxZoom);
+
+      final vf = mapCamera.viewfinder;
+      if (vf.zoom < _minAllowedZoom) {
+        vf.zoom = _minAllowedZoom;
+      }
       _clampCamera();
     }
   }
 
   // ─── Pan / Drag ─────────────────────────────────────────────
-  @override
-  void onPanUpdate(DragUpdateInfo info) {
-    if (_scaleActive) return;
+  // @override
+  // void onPanUpdate(DragUpdateInfo info) {
+  //   if (_scaleActive) return;
 
-    final delta = info.delta.global;
-    final viewfinder = mapCamera.viewfinder;
-    final zoom = viewfinder.zoom;
+  //   final delta = info.delta.global;
+  //   final viewfinder = mapCamera.viewfinder;
+  //   final zoom = viewfinder.zoom;
 
-    // Invert delta because dragging moves the world opposite to the finger
-    viewfinder.position -= delta / zoom;
-    _clampCamera();
-  }
+  //   // Invert delta because dragging moves the world opposite to the finger
+  //   viewfinder.position -= delta / zoom;
+  //   _clampCamera();
+  // }
 
   // ─── Mouse Wheel Zoom ───────────────────────────────────────
   @override
@@ -133,34 +141,30 @@ class WorldMapGame extends FlameGame
   // ─── Pinch Zoom (mobile) ────────────────────────────────────
   @override
   void onScaleStart(ScaleStartInfo info) {
-    _scaleActive = true;
+    // _scaleActive = true;
     _baseZoom = mapCamera.viewfinder.zoom;
   }
 
   @override
   void onScaleUpdate(ScaleUpdateInfo info) {
-    // Handle both old and new Flame API versions
-    double scaleFactor;
-    try {
-      // Flame 1.18+ : info.scale is a double
-      scaleFactor = info.scale as double;
-    } catch (e) {
-      // Fallback: compute from delta if needed
-      scaleFactor = 1.0;
+    final viewfinder = mapCamera.viewfinder;
+    final scale = info.scale.global; // Vector2
+
+    if (!scale.isIdentity()) {
+      // Pinch: recompute zoom from the gesture's start
+      final newZoom = (_baseZoom * scale.y).clamp(_minAllowedZoom, maxZoom);
+      viewfinder.zoom = newZoom;
+    } else {
+      // One-finger drag: same handling you had in onPanUpdate
+      final delta = info.delta.global;
+      viewfinder.position -= delta / viewfinder.zoom;
     }
-
-    final newZoom = (_baseZoom * scaleFactor).clamp(_minAllowedZoom, maxZoom);
-    mapCamera.viewfinder.zoom = newZoom;
-
-    // Pan during pinch
-    final delta = info.delta.global;
-    mapCamera.viewfinder.position -= delta / newZoom;
     _clampCamera();
   }
 
   @override
   void onScaleEnd(ScaleEndInfo info) {
-    _scaleActive = false;
+    // _scaleActive = false;
   }
 
   // ─── Helpers ────────────────────────────────────────────────
