@@ -17,6 +17,12 @@ async function bootstrap() {
   app.use(require('express').urlencoded({ limit: '50mb', extended: true }));
   app.useGlobalPipes(new ValidationPipe());
 
+  app.enableCors({
+    origin: true,   // or use '*'
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    credentials: true,
+  });
+
   const config = new DocumentBuilder()
     .setTitle('General API')
     .setDescription('The general API description')

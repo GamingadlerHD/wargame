@@ -1,91 +1,81 @@
-import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'game/world_map_game.dart';
-import 'models/geojson_models.dart';
-import 'utils/geojson_parser.dart';
+import 'package:wargame/models/geojson_models.dart';
+import 'package:wargame/pages/login.dart';
+import 'pages/game.dart';
+
+final navigatorKey = GlobalKey<NavigatorState>();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const GeoJsonMapApp());
+  runApp(const AppRoot());
 }
 
-class GeoJsonMapApp extends StatelessWidget {
-  const GeoJsonMapApp({super.key});
+class AppRoot extends StatelessWidget {
+  const AppRoot({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'GeoJSON World Map',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true),
-      home: const MapScreen(),
+      home: const HomeScreen(),
     );
   }
 }
 
-class MapScreen extends StatefulWidget {
-  const MapScreen({super.key});
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
 
   @override
-  State<MapScreen> createState() => _MapScreenState();
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
-  late Future<WorldMapGame> _gameFuture;
+class _HomeScreenState extends State<HomeScreen> {
+  bool _startedLoginProcess = false;
 
   @override
   void initState() {
     super.initState();
-    _gameFuture = _loadGame();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _startedLoginProcess) return;
+      _startedLoginProcess = true;
+      Login().startLoginProcess();
+    });
   }
 
-  Future<WorldMapGame> _loadGame() async {
-    // ── CONFIGURE YOUR INPUTS HERE ─────────────────────────────
+  Future<void> _playGame(BuildContext context) async {
     final geoJsonString = await rootBundle.loadString(
       'assets/worldSimple.geojson',
     );
 
-    // Start centered on Buenos Aires
-    const initialCenter = LatLng(-34.6, -58.4);
-
-    // Camera bounds cover the full world.
-    const cameraBounds = LatLngBounds(
-      LatLng(90.0, -180.0), // top-left
-      LatLng(-90.0, 180.0), // bottom-right
-    );
-
-    // Toggle this to allow longitude wrapping past +/-180.
-    const infiniteDrag = true;
-    // ───────────────────────────────────────────────────────────
-
-    final parser = GeoJsonParser();
-    final territories = parser.parse(geoJsonString);
-
-    return WorldMapGame(
-      territories: territories,
-      initialCenter: initialCenter,
-      cameraBounds: cameraBounds,
-      infiniteDrag: infiniteDrag,
+    final params = GameViewParams(
+      gameId: 'match-123',
+      geoJsonString: geoJsonString,
+      initialCenter: const LatLng(-34.6, -58.4), // Buenos Aires
+      cameraBounds: const LatLngBounds(
+        LatLng(90.0, -180.0),
+        LatLng(-90.0, 180.0),
+      ),
+      infiniteDrag: true,
       minZoom: 1.5,
       maxZoom: 8000.0,
     );
+
+    if (!context.mounted) return;
+    await openGameView(context, params);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: FutureBuilder<WorldMapGame>(
-        future: _gameFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
-          return GameWidget(game: snapshot.data!);
-        },
+      body: Center(
+        child: ElevatedButton(
+          onPressed: () => _playGame(context),
+          child: const Text('Play Game'),
+        ),
       ),
     );
   }
