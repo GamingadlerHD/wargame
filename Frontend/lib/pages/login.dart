@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:wargame/api/auth.api.dart';
 import 'package:wargame/pages/login/ActivationView.dart';
 import 'package:wargame/pages/login/CredentialView.dart';
+import 'package:wargame/pages/main_menu.dart';
 import '../main.dart';
 
 enum ActionResult {
@@ -41,16 +42,20 @@ class Login {
             duration: Duration(seconds: 2),
           ),
         );
+        // Login succeeded: move on to the real app content, clearing the
+        // login/registration screens (and the auth-gate HomeScreen) off
+        // the back stack so the user can't navigate back into them.
+        _openMenu(context);
       } else if (status == LoginStatus.loggedInButUnverified) {
-        // NOTE: the login form only collects `username`, not `email`, and
-        // the backend's ActivateDto/ResendCodeDto need `email`. If your
-        // users log in with their email address (i.e. `username` IS the
-        // email), this works as-is. If usernames and emails are genuinely
-        // different in your app, you'll need another way to know the
-        // email here (e.g. have CredentialView also collect/remember the
-        // email, or add a backend lookup) — plug that value in below
-        // instead of `username`.
-        await openActivationView(context, params, username);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Your account is not verified, please use the Registration view to resend the code.',
+            ),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 10),
+          ),
+        );
         return;
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -100,7 +105,7 @@ class Login {
       );
       // Send the user straight to the activation screen so they can enter
       // the code that was just emailed to them.
-      await openActivationView(context, params, email);
+      await openActivationView(context, params, email, username, password);
     } else if (status == RegisterStatus.userAlreadyExists) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -129,7 +134,13 @@ class Login {
   // 3. VERIFY (activate account with the code the user received by email)
   // ---------------------------------------------------------------------
   // Returns true on success so ActivationView can pop itself / navigate on.
-  Future<bool> verifyEmail(String code, String email) async {
+  Future<void> verifyEmail(
+    String code,
+    String email,
+    String username,
+    String password,
+    LoginComponentActionsParams params,
+  ) async {
     final auth = AuthService();
     final context = navigatorKey.currentContext;
     if (context == null) {
@@ -145,12 +156,13 @@ class Login {
           duration: Duration(seconds: 2),
         ),
       );
-      return true;
+      await login(username, password, params);
+      return;
     } on AuthException catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message), backgroundColor: Colors.red),
       );
-      return false;
+      return;
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -158,7 +170,7 @@ class Login {
           backgroundColor: Colors.red,
         ),
       );
-      return false;
+      return;
     }
   }
 
@@ -200,6 +212,10 @@ class Login {
   // ---------------------------------------------------------------------
   // ENTRY POINT
   // ---------------------------------------------------------------------
+  // Called once from main.dart's HomeScreen. If the user already has a
+  // valid session we skip the credential form entirely and go straight to
+  // the menu. Otherwise we show the credential view; login() will take
+  // care of opening the menu once the user successfully authenticates.
   Future<void> startLoginProcess() async {
     await ApiClient().init();
     final auth = AuthService();
@@ -209,17 +225,32 @@ class Login {
       throw Exception('No navigator mounted, nothing we can do');
     }
 
-    if (loggedIn != LoginStatus.loggedIn) {
-      late final LoginComponentActionsParams params;
-      params = LoginComponentActionsParams(
-        callLogin: (username, password) => login(username, password, params),
-        callRegister: (username, email, password) =>
-            register(username, email, password, params),
-        callVerifyEmail: (code, email) => verifyEmail(code, email),
-        callResendVerificationEmail: (email) => resendVerificationEmail(email),
-      );
-      await openCredentialView(context, params);
+    if (loggedIn == LoginStatus.loggedIn) {
+      _openMenu(context);
+      return;
     }
+
+    late final LoginComponentActionsParams params;
+    params = LoginComponentActionsParams(
+      callLogin: (username, password) => login(username, password, params),
+      callRegister: (username, email, password) =>
+          register(username, email, password, params),
+      callVerifyEmail: (code, email, username, password) =>
+          verifyEmail(code, email, username, password, params),
+      callResendVerificationEmail: (email) => resendVerificationEmail(email),
+    );
+    await openCredentialView(context, params);
+  }
+
+  /// Opens the app's real content (currently [MenuPage]) and clears the
+  /// auth-gate HomeScreen plus any login/registration screens from the
+  /// back stack, so the user can't navigate back to them with the back
+  /// button.
+  void _openMenu(BuildContext context) {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const MenuPage()),
+      (route) => false,
+    );
   }
 }
 
@@ -243,10 +274,17 @@ Future<bool> openActivationView(
   BuildContext context,
   LoginComponentActionsParams params,
   String email,
+  String username,
+  String password,
 ) async {
   final result = await Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => ActivationView(params: params, email: email),
+      builder: (_) => ActivationView(
+        params: params,
+        email: email,
+        username: username,
+        password: password,
+      ),
     ),
   );
   return result ?? false;

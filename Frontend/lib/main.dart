@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:wargame/models/geojson_models.dart';
 import 'package:wargame/pages/login.dart';
-import 'pages/game.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -26,6 +23,12 @@ class AppRoot extends StatelessWidget {
   }
 }
 
+/// This is now just an auth gate: it does not show any app content itself.
+/// It checks whether the user is already logged in and, if not, kicks off
+/// the login/registration flow. Once we know the user is authenticated
+/// (either they already had a session, or they just finished logging in),
+/// [Login] takes care of opening the real app content (currently
+/// [MenuPage], see pages/menu.dart), replacing this screen in the stack.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -46,37 +49,10 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  Future<void> _playGame(BuildContext context) async {
-    final geoJsonString = await rootBundle.loadString(
-      'assets/worldSimple.geojson',
-    );
-
-    final params = GameViewParams(
-      gameId: 'match-123',
-      geoJsonString: geoJsonString,
-      initialCenter: const LatLng(-34.6, -58.4), // Buenos Aires
-      cameraBounds: const LatLngBounds(
-        LatLng(90.0, -180.0),
-        LatLng(-90.0, 180.0),
-      ),
-      infiniteDrag: true,
-      minZoom: 1.5,
-      maxZoom: 8000.0,
-    );
-
-    if (!context.mounted) return;
-    await openGameView(context, params);
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: ElevatedButton(
-          onPressed: () => _playGame(context),
-          child: const Text('Play Game'),
-        ),
-      ),
-    );
+    // Nothing to show here anymore besides a loading state while we
+    // figure out whether the user needs to log in or can go straight in.
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 }

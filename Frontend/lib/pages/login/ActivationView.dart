@@ -4,7 +4,15 @@ import './CredentialView.dart';
 class ActivationView extends StatefulWidget {
   final LoginComponentActionsParams params;
   final String email;
-  const ActivationView({super.key, required this.params, required this.email});
+  final String username;
+  final String password;
+  const ActivationView({
+    super.key,
+    required this.params,
+    required this.email,
+    required this.username,
+    required this.password,
+  });
 
   @override
   State<ActivationView> createState() => _ActivationViewState();
@@ -26,7 +34,12 @@ class _ActivationViewState extends State<ActivationView> {
 
   void _handleVerifyEmail() {
     final code = _codeController.text;
-    widget.params.callVerifyEmail(code, widget.email);
+    widget.params.callVerifyEmail(
+      code,
+      widget.email,
+      widget.username,
+      widget.password,
+    );
   }
 
   @override

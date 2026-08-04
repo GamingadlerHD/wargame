@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 class LoginComponentActionsParams {
   final Function(String username, String password) callLogin;
   final Function(String email, String password, String username) callRegister;
-  final Function(String code, String email) callVerifyEmail;
+  final Function(String code, String email, String username, String password)
+  callVerifyEmail;
   final Function(String email) callResendVerificationEmail;
 
   LoginComponentActionsParams({

@@ -110,12 +110,31 @@ export class UsersService implements OnApplicationBootstrap {
       this.findUserByName(name),
       this.findUserByEmail(email),
     ]);
+    if (
+      existingByName?.id === existingByEmail?.id &&
+      existingByName !== null &&
+      !existingByName?.isActive
+    ) {
+      // If both are the same user and inactive, we can allow re-registration.
+      const hashedPassword = await this.hashPassword(password);
+      const activationCode = this.generateActivationCode();
 
-    if (existingByName) {
-      throw new ConflictException('Username is already taken');
-    }
-    if (existingByEmail) {
-      throw new ConflictException('Email is already registered');
+      return await this.usersRepository.save({
+        id: existingByName.id,
+        username: name,
+        email: email,
+        role: Role.User,
+        password: hashedPassword,
+        activationCode,
+        codeGenerationTime: new Date(),
+      });
+    } else {
+      if (existingByName) {
+        throw new ConflictException('Username is already taken');
+      }
+      if (existingByEmail) {
+        throw new ConflictException('Email is already registered');
+      }
     }
 
     const hashedPassword = await this.hashPassword(password);

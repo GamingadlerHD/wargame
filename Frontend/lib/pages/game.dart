@@ -19,6 +19,7 @@ class GameViewParams {
   final bool infiniteDrag;
   final double minZoom;
   final double maxZoom;
+  final double? initialZoom;
 
   /// Optional callback fired once the game finishes loading, in case
   /// the caller (main.dart) wants a reference to the running game
@@ -34,6 +35,7 @@ class GameViewParams {
     this.minZoom = 1.5,
     this.maxZoom = 8000.0,
     this.onGameReady,
+    this.initialZoom,
   });
 }
 
@@ -69,6 +71,7 @@ class _GameViewState extends State<GameView> {
       infiniteDrag: p.infiniteDrag,
       minZoom: p.minZoom,
       maxZoom: p.maxZoom,
+      initialZoom: p.initialZoom,
     );
 
     p.onGameReady?.call(game);

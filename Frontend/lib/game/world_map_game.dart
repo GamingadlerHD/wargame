@@ -18,6 +18,7 @@ class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
   final double minZoom;
   final double maxZoom;
   final bool infiniteDrag;
+  final double? initialZoom;
 
   late CameraComponent mapCamera;
   late World mapWorld;
@@ -35,6 +36,7 @@ class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
     this.minZoom = 0.8,
     this.maxZoom = 8000.0,
     this.infiniteDrag = false,
+    this.initialZoom,
   });
 
   @override
@@ -70,15 +72,20 @@ class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
     final zoomX = size.x / boundsWidth;
     final zoomY = size.y / boundsHeight;
     final fitZoom = math.max(zoomX, zoomY);
-    final initialZoom = fitZoom.clamp(minZoom, maxZoom);
-    _minAllowedZoom = initialZoom;
+    final minFitZoom = fitZoom.clamp(minZoom, maxZoom);
+    _minAllowedZoom = minFitZoom;
+
+    final startZoom = (initialZoom ?? minFitZoom).clamp(
+      _minAllowedZoom,
+      maxZoom,
+    );
 
     mapCamera.viewfinder
-      ..zoom = initialZoom
+      ..zoom = startZoom
       ..anchor = Anchor.center
       ..position = Vector2(startPos.x, startPos.y);
 
-    _baseZoom = initialZoom;
+    _baseZoom = startZoom;
   }
 
   void _selectTerritory(Territory? territory) {

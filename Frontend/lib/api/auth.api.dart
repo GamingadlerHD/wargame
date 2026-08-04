@@ -56,7 +56,7 @@ class ApiClient {
   ApiClient._internal() {
     dio = Dio(
       BaseOptions(
-        baseUrl: 'http://10.0.2.2:3000',
+        baseUrl: 'http://localhost:3000',
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 10),
         headers: {'Content-Type': 'application/json'},
@@ -142,7 +142,7 @@ class AuthService {
       return LoginStatus.loggedIn;
     } on DioException catch (e) {
       final msg = _extractMessage(e, '');
-      if (msg.toLowerCase().contains('not activated') ||
+      if (msg.toLowerCase().contains('activated') ||
           msg.toLowerCase().contains('unverified')) {
         return LoginStatus.loggedInButUnverified;
       }
