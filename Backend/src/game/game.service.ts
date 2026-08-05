@@ -165,14 +165,17 @@ export class GameService {
     const fileContents = JSON.parse(await readFile(file, 'utf8'));
     const map = getPolygonIdToCountryMap(fileContents);
 
+    const saved = await this.gameRepository.save(game);
+
     for (const polygonId of Object.keys(map)) {
       const territory = this.territoryRepository.create({
-        gameId: game.id,
+        gameId: saved.id,
+        ownerId: null,
         jsonPoligonId: polygonId,
       });
-      game.territories.push(territory);
+      saved.territories.push(territory);
     }
-
-    return this.gameRepository.save(game);
+    this.territoryRepository.save(saved.territories);
+    return this.gameRepository.save(saved);
   }
 }

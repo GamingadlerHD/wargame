@@ -87,33 +87,43 @@ class Player {
   final int id;
   final int userId;
   final int gameId;
+  final String country;
 
-  Player({required this.id, required this.userId, required this.gameId});
+  Player({
+    required this.id,
+    required this.userId,
+    required this.gameId,
+    required this.country,
+  });
 
   factory Player.fromJson(Map<String, dynamic> json) => Player(
     id: json['id'] as int,
     userId: json['userId'] as int,
     gameId: json['gameId'] as int,
+    country: json['country'] as String,
   );
 }
 
 class Territory {
   final int id;
   final int gameId;
-  final int ownerId;
+  final String jsonPoligonId;
+  final int? ownerId;
   final Player? owner;
 
   Territory({
     required this.id,
     required this.gameId,
     required this.ownerId,
+    required this.jsonPoligonId,
     this.owner,
   });
 
   factory Territory.fromJson(Map<String, dynamic> json) => Territory(
     id: json['id'] as int,
     gameId: json['gameId'] as int,
-    ownerId: json['ownerId'] as int,
+    ownerId: json['ownerId'] as int?,
+    jsonPoligonId: json['jsonPoligonId'].toString(),
     owner: json['owner'] != null
         ? Player.fromJson(json['owner'] as Map<String, dynamic>)
         : null,

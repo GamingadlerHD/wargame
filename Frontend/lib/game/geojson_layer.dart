@@ -25,7 +25,7 @@ class GeoJsonLayer extends Component {
         ..color = territory.color
         ..style = PaintingStyle.fill;
       final borderPaint = Paint()
-        ..color = const Color(0xFF3A5F2D)
+        ..color = const Color.fromARGB(255, 0, 0, 0)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.08 / camera.viewfinder.zoom;
 
