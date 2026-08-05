@@ -6,11 +6,8 @@ import '../utils/geojson_parser.dart';
 
 /// All inputs required to spin up a game session.
 ///
-/// [gameId] is not consumed by [WorldMapGame] itself (it has no such
-/// field today) — it's carried alongside for your own bookkeeping
-/// (analytics, save/load keys, multiplayer session id, etc). If you
-/// later add a `gameId` field to [WorldMapGame], just pass it through
-/// in [GameView]'s `_loadGame`.
+/// [gameId] is passed into [WorldMapGame] so the game can refresh live
+/// territory ownership from the backend while it is running.
 class GameViewParams {
   final String gameId;
   final String geoJsonString;
@@ -62,16 +59,20 @@ class _GameViewState extends State<GameView> {
   Future<WorldMapGame> _loadGame() async {
     final p = widget.params;
     final parser = GeoJsonParser();
-    final territories = parser.parse(p.geoJsonString);
+    final parsedGeoJson = parser.parse(p.geoJsonString);
+    final territories = parsedGeoJson.territories;
+    final gameId = int.parse(p.gameId);
 
     final game = WorldMapGame(
       territories: territories,
+      gameId: gameId,
       initialCenter: p.initialCenter,
       cameraBounds: p.cameraBounds,
       infiniteDrag: p.infiniteDrag,
       minZoom: p.minZoom,
       maxZoom: p.maxZoom,
       initialZoom: p.initialZoom,
+      countryPalette: parsedGeoJson.countryPalette,
     );
 
     p.onGameReady?.call(game);

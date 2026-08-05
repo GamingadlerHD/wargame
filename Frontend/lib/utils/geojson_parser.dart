@@ -2,36 +2,65 @@ import 'dart:convert';
 import 'dart:ui';
 import 'package:flame/components.dart';
 import '../models/territory.dart';
+import 'country_color_palette.dart';
 import 'coordinate_utils.dart';
 import '../models/geojson_models.dart';
 
+class ParsedGeoJson {
+  ParsedGeoJson({required this.territories, required this.countryPalette});
+
+  final List<Territory> territories;
+  final CountryColorPalette countryPalette;
+}
+
 class GeoJsonParser {
-  List<Territory> parse(String geoJsonString) {
+  ParsedGeoJson parse(String geoJsonString) {
     final json = jsonDecode(geoJsonString) as Map<String, dynamic>;
     final territories = <Territory>[];
+    final countries = <String>{};
 
     if (json['type'] == 'FeatureCollection') {
       for (final feature in json['features'] as List<dynamic>) {
-        territories.addAll(_parseFeature(feature as Map<String, dynamic>));
+        final parsedFeature = _parseFeature(feature as Map<String, dynamic>);
+        countries.addAll(parsedFeature.countries);
+        territories.addAll(parsedFeature.territories);
       }
     } else if (json['type'] == 'Feature') {
-      territories.addAll(_parseFeature(json));
+      final parsedFeature = _parseFeature(json);
+      countries.addAll(parsedFeature.countries);
+      territories.addAll(parsedFeature.territories);
     }
 
-    return territories;
+    final countryPalette = CountryColorPalette.fromCountries(countries);
+
+    for (final territory in territories) {
+      territory.color = countryPalette.colorFor(territory.country);
+    }
+
+    return ParsedGeoJson(
+      territories: territories,
+      countryPalette: countryPalette,
+    );
   }
 
-  List<Territory> _parseFeature(Map<String, dynamic> feature) {
+  _ParsedFeature _parseFeature(Map<String, dynamic> feature) {
     final geometry = feature['geometry'] as Map<String, dynamic>?;
-    if (geometry == null) return [];
+    if (geometry == null) {
+      return const _ParsedFeature(territories: [], countries: {});
+    }
 
     final properties = (feature['properties'] as Map<String, dynamic>?) ?? {};
 
     final id = feature['id'].toString();
 
-    final name = properties['NAME'].toString();
+    final name = properties['NAME']?.toString() ?? id;
 
-    final country = properties['COUNTRY'].toString();
+    final country = _normalizeCountry(
+      properties['COUNTRY']?.toString(),
+      name,
+      id,
+    );
+    final countries = <String>{country};
 
     final coordinates = geometry['coordinates'] as List<dynamic>;
     final type = geometry['type'];
@@ -43,7 +72,9 @@ class GeoJsonParser {
         name: name,
         country: country,
       );
-      return territory == null ? [] : [territory];
+      return territory == null
+          ? _ParsedFeature(territories: const [], countries: countries)
+          : _ParsedFeature(territories: [territory], countries: countries);
     }
 
     if (type == 'MultiPolygon') {
@@ -63,10 +94,23 @@ class GeoJsonParser {
         }
       }
 
-      return result;
+      return _ParsedFeature(territories: result, countries: countries);
     }
 
-    return [];
+    return _ParsedFeature(territories: const [], countries: countries);
+  }
+
+  String _normalizeCountry(String? country, String name, String id) {
+    final normalized = country?.trim();
+    if (normalized != null && normalized.isNotEmpty) {
+      return normalized;
+    }
+
+    if (name.trim().isNotEmpty) {
+      return name;
+    }
+
+    return id;
   }
 
   Territory? _parsePolygon(
@@ -120,4 +164,11 @@ class GeoJsonParser {
       );
     }).toList();
   }
+}
+
+class _ParsedFeature {
+  const _ParsedFeature({required this.territories, required this.countries});
+
+  final List<Territory> territories;
+  final Set<String> countries;
 }
