@@ -1,5 +1,6 @@
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:wargame/api/game.api.dart';
 import '../game/world_map_game.dart';
 import '../models/geojson_models.dart';
 import '../utils/geojson_parser.dart';
@@ -11,6 +12,7 @@ import '../utils/geojson_parser.dart';
 class GameViewParams {
   final String gameId;
   final String geoJsonString;
+  final List<Country> countries;
   final LatLngBounds cameraBounds;
   final LatLng initialCenter;
   final bool infiniteDrag;
@@ -27,6 +29,7 @@ class GameViewParams {
     required this.gameId,
     required this.geoJsonString,
     required this.cameraBounds,
+    required this.countries,
     this.initialCenter = const LatLng(0, 0),
     this.infiniteDrag = true,
     this.minZoom = 1.5,
@@ -59,7 +62,7 @@ class _GameViewState extends State<GameView> {
   Future<WorldMapGame> _loadGame() async {
     final p = widget.params;
     final parser = GeoJsonParser();
-    final parsedGeoJson = parser.parse(p.geoJsonString);
+    final parsedGeoJson = parser.parse(p.geoJsonString, p.countries);
     final territories = parsedGeoJson.territories;
     final gameId = int.parse(p.gameId);
 
@@ -72,7 +75,7 @@ class _GameViewState extends State<GameView> {
       minZoom: p.minZoom,
       maxZoom: p.maxZoom,
       initialZoom: p.initialZoom,
-      countryPalette: parsedGeoJson.countryPalette,
+      countries: p.countries,
     );
 
     p.onGameReady?.call(game);

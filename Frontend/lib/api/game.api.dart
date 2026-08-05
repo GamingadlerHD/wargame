@@ -130,6 +130,16 @@ class Territory {
   );
 }
 
+class Country {
+  final String name;
+  final String color;
+
+  Country({required this.name, required this.color});
+
+  factory Country.fromJson(Map<String, dynamic> json) =>
+      Country(name: json['name'] as String, color: json['hexColor'] as String);
+}
+
 /// Thrown when a game-related request fails for a reason other than
 /// an auth problem (already-full game, already-joined, not found, etc.).
 class GameApiException implements Exception {
@@ -234,6 +244,19 @@ class GameApi {
       throw GameApiException(
         _extractMessage(e, 'Failed to load available countries'),
       );
+    }
+  }
+
+  Future<List<Country>> getAllCountries() async {
+    try {
+      return await authedApiCall(
+        (dio) => dio.get('/game/countries'),
+        (response) => (response.data as List)
+            .map((e) => Country.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+    } on DioException catch (e) {
+      throw GameApiException(_extractMessage(e, 'Failed to load countries'));
     }
   }
 

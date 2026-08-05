@@ -125,9 +125,12 @@ class _MenuPageState extends State<MenuPage> {
       final centerLat = (mode.cameraBoundYMin + mode.cameraBoundYMax) / 2;
       final centerLng = (mode.cameraBoundXMin + mode.cameraBoundXMax) / 2;
 
+      final countryList = await _gameApi.getAllCountries();
+
       final params = GameViewParams(
         gameId: game.id.toString(),
         geoJsonString: geoJsonString,
+        countries: countryList,
         initialCenter: LatLng(centerLat, centerLng),
         cameraBounds: LatLngBounds(
           LatLng(mode.cameraBoundYMax, mode.cameraBoundXMin),

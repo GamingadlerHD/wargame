@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:ui';
 import 'package:flame/components.dart';
+import 'package:wargame/api/game.api.dart' hide Territory;
+import 'package:wargame/utils/convertUtils.dart';
 import '../models/territory.dart';
-import 'country_color_palette.dart';
 import 'coordinate_utils.dart';
 import '../models/geojson_models.dart';
 
@@ -10,11 +11,11 @@ class ParsedGeoJson {
   ParsedGeoJson({required this.territories, required this.countryPalette});
 
   final List<Territory> territories;
-  final CountryColorPalette countryPalette;
+  final List<Country> countryPalette;
 }
 
 class GeoJsonParser {
-  ParsedGeoJson parse(String geoJsonString) {
+  ParsedGeoJson parse(String geoJsonString, List<Country> countryPalette) {
     final json = jsonDecode(geoJsonString) as Map<String, dynamic>;
     final territories = <Territory>[];
     final countries = <String>{};
@@ -31,10 +32,11 @@ class GeoJsonParser {
       territories.addAll(parsedFeature.territories);
     }
 
-    final countryPalette = CountryColorPalette.fromCountries(countries);
-
     for (final territory in territories) {
-      territory.color = countryPalette.colorFor(territory.country);
+      final hexColor = countryPalette
+          .firstWhere((c) => c.name == territory.country)
+          .color;
+      territory.color = hexToColor(hexColor);
     }
 
     return ParsedGeoJson(

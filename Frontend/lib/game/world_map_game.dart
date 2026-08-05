@@ -6,9 +6,9 @@ import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:wargame/utils/convertUtils.dart';
 import '../api/game.api.dart' as game_api;
 import '../models/geojson_models.dart';
-import '../utils/country_color_palette.dart';
 import '../utils/coordinate_utils.dart';
 import 'geojson_layer.dart';
 import 'grid_overlay.dart';
@@ -25,7 +25,7 @@ class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
   final double maxZoom;
   final bool infiniteDrag;
   final double? initialZoom;
-  final CountryColorPalette countryPalette;
+  final List<game_api.Country> countries;
 
   late CameraComponent mapCamera;
   late World mapWorld;
@@ -44,7 +44,7 @@ class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
     required this.gameId,
     required this.initialCenter,
     required this.cameraBounds,
-    required this.countryPalette,
+    required this.countries,
     this.minZoom = 0.8,
     this.maxZoom = 8000.0,
     this.infiniteDrag = false,
@@ -135,7 +135,10 @@ class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
             ? territory.country
             : ownerCountry;
 
-        territory.color = countryPalette.colorFor(resolvedCountry);
+        final hexColor = countries
+            .firstWhere((c) => c.name == resolvedCountry)
+            .color;
+        territory.color = hexToColor(hexColor);
         territory.ownerId = backendTerritory.ownerId?.toString();
       }
     } catch (error) {
