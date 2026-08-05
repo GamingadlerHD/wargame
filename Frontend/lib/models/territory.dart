@@ -7,6 +7,7 @@ class Territory {
     required this.name,
     required this.path,
     required this.boundingBox,
+    required this.country,
     this.outerRing = const [],
     this.holes = const [],
     this.population = 0,
@@ -18,6 +19,7 @@ class Territory {
 
   final String id;
   final String name;
+  final String country;
 
   // Map data: built once when GeoJSON is loaded.
   final Path path;

@@ -27,24 +27,22 @@ class GeoJsonParser {
 
     final properties = (feature['properties'] as Map<String, dynamic>?) ?? {};
 
-    final id =
-        (feature['id'] ??
-                properties['ISO_A3'] ??
-                properties['iso_a3'] ??
-                properties['NAME'] ??
-                properties['name'] ??
-                'unknown')
-            .toString();
+    final id = feature['id'].toString();
 
-    final name =
-        (properties['NAME'] ?? properties['ADMIN'] ?? properties['name'] ?? id)
-            .toString();
+    final name = properties['NAME'].toString();
+
+    final country = properties['COUNTRY'].toString();
 
     final coordinates = geometry['coordinates'] as List<dynamic>;
     final type = geometry['type'];
 
     if (type == 'Polygon') {
-      final territory = _parsePolygon(coordinates, id: id, name: name);
+      final territory = _parsePolygon(
+        coordinates,
+        id: id,
+        name: name,
+        country: country,
+      );
       return territory == null ? [] : [territory];
     }
 
@@ -57,6 +55,7 @@ class GeoJsonParser {
           // A multipolygon needs unique IDs for every separated island.
           id: '${id}_$i',
           name: name,
+          country: country,
         );
 
         if (territory != null) {
@@ -74,6 +73,7 @@ class GeoJsonParser {
     List<dynamic> rings, {
     required String id,
     required String name,
+    required String country,
   }) {
     if (rings.isEmpty) return null;
 
@@ -101,6 +101,7 @@ class GeoJsonParser {
     return Territory(
       id: id,
       name: name,
+      country: country,
       outerRing: outerRing,
       holes: holes,
       path: path,
