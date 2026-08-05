@@ -6,6 +6,12 @@ import { AppService } from './app.service';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { User } from './users/entities/user.entity';
+import { GameModule } from './game/game.module';
+import { FilesController } from './files/files.controller';
+import { Territory } from './entities/territory.entity';
+import { Game } from './entities/game.entity';
+import { Player } from './entities/player.entity';
+import { Mode } from './entities/mode.entity';
 
 @Module({
   imports: [
@@ -22,14 +28,15 @@ import { User } from './users/entities/user.entity';
         username: config.get('DB_USER', 'user'),
         password: config.get('DB_PASSWORD', 'password'),
         database: config.get('DB_NAME', 'mydb'),
-        entities: [User],
+        entities: [User, Territory, Game, Player, Mode],
         synchronize: config.get('NODE_ENV') !== 'production',
       }),
     }),
     UsersModule,
     AuthModule,
+    GameModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, FilesController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}

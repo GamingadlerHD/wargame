@@ -1,5 +1,6 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Role } from '../enums/role.enum';
+import { Player } from 'src/entities/player.entity';
 
 @Entity('users')
 export class User {
@@ -28,4 +29,9 @@ export class User {
 
   @Column({ type: 'timestamp', nullable: true })
   codeGenerationTime: Date | null;
+
+  // --- Relations ---
+
+  @OneToMany(() => Player, (player) => player.user)
+  players: Player[];
 }
