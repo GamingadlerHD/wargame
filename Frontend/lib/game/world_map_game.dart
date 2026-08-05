@@ -1,9 +1,14 @@
+import 'dart:async';
+import 'dart:async' as async;
+import 'dart:math' as math;
+
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
-import 'dart:math' as math;
+import '../api/game.api.dart' as game_api;
 import '../models/geojson_models.dart';
+import '../utils/country_color_palette.dart';
 import '../utils/coordinate_utils.dart';
 import 'geojson_layer.dart';
 import 'grid_overlay.dart';
@@ -13,26 +18,33 @@ import 'map_tap_layer.dart';
 
 class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
   final List<Territory> territories;
+  final int gameId;
   final LatLng initialCenter;
   final LatLngBounds cameraBounds;
   final double minZoom;
   final double maxZoom;
   final bool infiniteDrag;
   final double? initialZoom;
+  final CountryColorPalette countryPalette;
 
   late CameraComponent mapCamera;
   late World mapWorld;
   late Rect _boundsRect;
   late double _minAllowedZoom;
+  late final Map<String, Territory> _territoriesById;
 
   double _baseZoom = 1.0;
   bool _scaleActive = false;
+  bool _isRefreshingTerritories = false;
   Territory? _selectedTerritory;
+  async.Timer? _territoryRefreshTimer;
 
   WorldMapGame({
     required this.territories,
+    required this.gameId,
     required this.initialCenter,
     required this.cameraBounds,
+    required this.countryPalette,
     this.minZoom = 0.8,
     this.maxZoom = 8000.0,
     this.infiniteDrag = false,
@@ -48,6 +60,10 @@ class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
 
     await addAll([mapWorld, mapCamera]);
 
+    _territoriesById = {
+      for (final territory in territories) territory.id: territory,
+    };
+
     // Layers: water → grid → land
     mapWorld.add(WaterBackground());
     mapWorld.add(GridOverlay());
@@ -60,6 +76,13 @@ class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
         ),
       );
     }
+
+    await _refreshTerritories();
+    _territoryRefreshTimer = async.Timer.periodic(const Duration(seconds: 10), (
+      _,
+    ) {
+      _refreshTerritories();
+    });
 
     // Initial camera position
     final startPos = CoordinateUtils.latLngToGame(initialCenter);
@@ -86,6 +109,47 @@ class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
       ..position = Vector2(startPos.x, startPos.y);
 
     _baseZoom = startZoom;
+  }
+
+  Future<void> _refreshTerritories() async {
+    if (_isRefreshingTerritories) {
+      return;
+    }
+
+    _isRefreshingTerritories = true;
+
+    try {
+      final backendTerritories = await game_api.GameApi().getGameTerritories(
+        gameId,
+      );
+
+      for (final backendTerritory in backendTerritories) {
+        final territory = _territoriesById[backendTerritory.jsonPoligonId];
+        if (territory == null) {
+          continue;
+        }
+
+        final ownerCountry = backendTerritory.owner?.country;
+        final resolvedCountry =
+            ownerCountry == null || ownerCountry.trim().isEmpty
+            ? territory.country
+            : ownerCountry;
+
+        territory.color = countryPalette.colorFor(resolvedCountry);
+        territory.ownerId = backendTerritory.ownerId?.toString();
+      }
+    } catch (error) {
+      debugPrint('Failed to refresh territories: $error');
+    } finally {
+      _isRefreshingTerritories = false;
+    }
+  }
+
+  @override
+  void onRemove() {
+    _territoryRefreshTimer?.cancel();
+    _territoryRefreshTimer = null;
+    super.onRemove();
   }
 
   void _selectTerritory(Territory? territory) {
