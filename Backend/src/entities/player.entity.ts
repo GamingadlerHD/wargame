@@ -6,7 +6,6 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { Mode } from './mode.entity';
 import { Territory } from './territory.entity';
 import { User } from 'src/users/entities/user.entity';
 import { Game } from './game.entity';
@@ -15,6 +14,9 @@ import { Game } from './game.entity';
 export class Player {
   @PrimaryGeneratedColumn()
   id: number;
+
+  @Column()
+  country: string;
 
   @OneToMany(() => Territory, (territory) => territory.owner)
   territories: Territory[];

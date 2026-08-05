@@ -13,6 +13,9 @@ export class Territory {
   @PrimaryGeneratedColumn()
   id: number;
 
+  @Column()
+  jsonPoligonId: string;
+
   @ManyToOne(() => Game, (game) => game.territories)
   @JoinColumn({ name: 'gameId' })
   game: Game;
@@ -20,10 +23,13 @@ export class Territory {
   @Column()
   gameId: number;
 
-  @ManyToOne(() => Player, (player) => player.territories)
+  // The owner is only set when it differs from the default owner defined in the geojson file.
+  @ManyToOne(() => Player, (player) => player.territories, {
+    nullable: true,
+  })
   @JoinColumn({ name: 'ownerId' })
-  owner: Player;
+  owner: Player | null;
 
-  @Column()
-  ownerId: number;
+  @Column({ nullable: true })
+  ownerId: number | null;
 }

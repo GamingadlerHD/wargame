@@ -211,12 +211,28 @@ class GameApi {
     }
   }
 
-  /// POST /game/:id/join
-  /// Joins the current user to the given game, if it still has space.
-  Future<Player> joinGame(int gameId) async {
+  Future<List<String>> getGameAvalableCountries(int gameId) async {
     try {
       return await authedApiCall(
-        (dio) => dio.post('/game/$gameId/join'),
+        (dio) => dio.get('/game/$gameId/available-countries'),
+        (response) => (response.data as List).map((e) => e.toString()).toList(),
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        throw GameApiException(_extractMessage(e, 'Game not found'));
+      }
+      throw GameApiException(
+        _extractMessage(e, 'Failed to load available countries'),
+      );
+    }
+  }
+
+  /// POST /game/:id/join
+  /// Joins the current user to the given game, if it still has space.
+  Future<Player> joinGame(int gameId, String country) async {
+    try {
+      return await authedApiCall(
+        (dio) => dio.post('/game/$gameId/join/$country'),
         (response) => Player.fromJson(response.data as Map<String, dynamic>),
       );
     } on DioException catch (e) {

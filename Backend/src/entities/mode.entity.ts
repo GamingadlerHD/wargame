@@ -45,6 +45,9 @@ export class Mode {
   @Column()
   cameraBoundYMax: number;
 
+  @Column('simple-array')
+  countries: string[];
+
   @OneToMany(() => Game, (game) => game.mode)
   games: Game[];
 
@@ -62,6 +65,7 @@ export class Mode {
     cameraBoundXMax: number,
     cameraBoundYMin: number,
     cameraBoundYMax: number,
+    countries: string[],
   ) {
     this.name = name;
     this.description = description;
@@ -76,5 +80,6 @@ export class Mode {
     this.cameraBoundXMax = cameraBoundXMax;
     this.cameraBoundYMin = cameraBoundYMin;
     this.cameraBoundYMax = cameraBoundYMax;
+    this.countries = countries;
   }
 }

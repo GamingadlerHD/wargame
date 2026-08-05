@@ -37,10 +37,14 @@ export class GameController {
    * Joins the authenticated user to the game with the given id,
    * as long as it still has available space.
    */
-  @Post(':id/join')
+  @Post(':id/join/:country')
   @UseGuards(PassportJwtAuthGuard)
-  joinGame(@Param('id') id: string, @Request() request) {
-    return this.gameService.joinGame(+id, request.user.userId);
+  joinGame(
+    @Param('id') id: string,
+    @Param('country') country: string,
+    @Request() request,
+  ) {
+    return this.gameService.joinGame(+id, request.user.userId, country);
   }
 
   /**
@@ -48,8 +52,15 @@ export class GameController {
    * Returns all games that still have available space for new players.
    */
   @Get('joinable')
+  @UseGuards(PassportJwtAuthGuard)
   getJoinableGames() {
     return this.gameService.getJoinableGames();
+  }
+
+  @Get(':id/available-countries')
+  @UseGuards(PassportJwtAuthGuard)
+  getSelectableCountries(@Param('id') id: string) {
+    return this.gameService.getSelectableCountries(+id);
   }
 
   /**
@@ -57,7 +68,14 @@ export class GameController {
    * Returns all territories belonging to the given game.
    */
   @Get(':id/territories')
+  @UseGuards(PassportJwtAuthGuard)
   getGameTerritories(@Param('id') id: string) {
     return this.gameService.getGameTerritories(+id);
+  }
+
+  @Post('create/game/:id')
+  @UseGuards(PassportJwtAuthGuard)
+  createGame(@Param('id') id: string) {
+    return this.gameService.createGame(+id);
   }
 }

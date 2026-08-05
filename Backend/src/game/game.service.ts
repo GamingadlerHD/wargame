@@ -9,6 +9,9 @@ import { Mode } from 'src/entities/mode.entity';
 import { Game } from 'src/entities/game.entity';
 import { Player } from 'src/entities/player.entity';
 import { Territory } from 'src/entities/territory.entity';
+import { getPolygonIdToCountryMap } from 'src/utils/territoryExtractor';
+import { join } from 'path/win32';
+import { readFile } from 'fs/promises';
 
 @Injectable()
 export class GameService {
@@ -51,7 +54,11 @@ export class GameService {
    *  - the user is not already a player in that game
    *  - the game has not reached its mode's maxPlayers capacity
    */
-  async joinGame(gameId: number, userId: number): Promise<Player> {
+  async joinGame(
+    gameId: number,
+    userId: number,
+    country: string,
+  ): Promise<Player> {
     const game = await this.gameRepository.findOne({
       where: { id: gameId },
       relations: ['mode', 'players'],
@@ -65,8 +72,16 @@ export class GameService {
       where: { gameId, userId },
     });
 
+    const existingCountry = await this.playerRepository.findOne({
+      where: { gameId, country },
+    });
+
     if (existingPlayer) {
       throw new BadRequestException('User is already a player in this game');
+    }
+
+    if (existingCountry) {
+      throw new BadRequestException('Country is already taken in this game');
     }
 
     const currentPlayerCount = game.players?.length ?? 0;
@@ -78,6 +93,7 @@ export class GameService {
     const player = this.playerRepository.create({
       gameId,
       userId,
+      country,
     });
 
     return this.playerRepository.save(player);
@@ -97,6 +113,24 @@ export class GameService {
     );
   }
 
+  async getSelectableCountries(gameId: number): Promise<string[]> {
+    const game = await this.gameRepository.findOne({
+      where: { id: gameId },
+      relations: ['mode', 'players'],
+    });
+
+    if (!game) {
+      throw new NotFoundException(`Game with id ${gameId} not found`);
+    }
+
+    const takenCountries = game.players?.map((player) => player.country) ?? [];
+    const selectableCountries = game.mode.countries.filter(
+      (country) => !takenCountries.includes(country),
+    );
+
+    return selectableCountries;
+  }
+
   /**
    * Returns all territories belonging to a given game, including
    * their owner (Player) info.
@@ -112,5 +146,33 @@ export class GameService {
       where: { gameId },
       relations: ['owner'],
     });
+  }
+
+  async createGame(modeId: number): Promise<Game> {
+    const mode = await this.modeRepository.findOne({ where: { id: modeId } });
+
+    if (!mode) {
+      throw new NotFoundException(`Mode with id ${modeId} not found`);
+    }
+
+    const game = this.gameRepository.create({
+      modeId: mode.id,
+      players: [],
+      territories: [],
+    });
+
+    const file = join(process.cwd(), 'assets', mode.geoJsonUrl + '.geojson');
+    const fileContents = JSON.parse(await readFile(file, 'utf8'));
+    const map = getPolygonIdToCountryMap(fileContents);
+
+    for (const polygonId of Object.keys(map)) {
+      const territory = this.territoryRepository.create({
+        gameId: game.id,
+        jsonPoligonId: polygonId,
+      });
+      game.territories.push(territory);
+    }
+
+    return this.gameRepository.save(game);
   }
 }
