@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Mode } from 'src/entities/mode.entity';
 import { Game } from 'src/entities/game.entity';
 import { Player } from 'src/entities/player.entity';
@@ -12,6 +12,7 @@ import { Territory } from 'src/entities/territory.entity';
 import { getPolygonIdToCountryMap } from 'src/utils/territoryExtractor';
 import { join } from 'path/win32';
 import { readFile } from 'fs/promises';
+import { Country } from 'src/entities/country.entity';
 
 @Injectable()
 export class GameService {
@@ -24,6 +25,9 @@ export class GameService {
     private readonly playerRepository: Repository<Player>,
     @InjectRepository(Territory)
     private readonly territoryRepository: Repository<Territory>,
+    @InjectRepository(Country)
+    private readonly countryRepository: Repository<Country>,
+    private readonly dataSource: DataSource,
   ) {}
 
   /**
@@ -48,6 +52,10 @@ export class GameService {
     return players.map((player) => player.game);
   }
 
+  async getAllCountries(): Promise<Country[]> {
+    return this.countryRepository.find();
+  }
+
   /**
    * Joins a user to a game, provided:
    *  - the game exists
@@ -59,44 +67,48 @@ export class GameService {
     userId: number,
     country: string,
   ): Promise<Player> {
-    const game = await this.gameRepository.findOne({
-      where: { id: gameId },
-      relations: ['mode', 'players'],
+    return this.dataSource.transaction(async (transactionalEntityManager) => {
+      const game = await transactionalEntityManager
+        .createQueryBuilder(Game, 'game')
+        .leftJoinAndSelect('game.mode', 'mode')
+        .leftJoinAndSelect('game.players', 'players')
+        .where('game.id = :gameId', { gameId })
+        .setLock('pessimistic_write')
+        .getOne();
+
+      if (!game) {
+        throw new NotFoundException(`Game with id ${gameId} not found`);
+      }
+
+      const existingPlayer = await this.playerRepository.findOne({
+        where: { gameId, userId },
+      });
+
+      const existingCountry = await this.playerRepository.findOne({
+        where: { gameId, country },
+      });
+
+      if (existingPlayer) {
+        throw new BadRequestException('User is already a player in this game');
+      }
+
+      if (existingCountry) {
+        throw new BadRequestException('Country is already taken in this game');
+      }
+
+      const currentPlayerCount = game.players?.length ?? 0;
+      if (currentPlayerCount >= game.mode.maxPlayers) {
+        throw new BadRequestException('Game is full, no available spaces');
+      }
+
+      const player = transactionalEntityManager.create(Player, {
+        gameId,
+        userId,
+        country,
+      });
+
+      return transactionalEntityManager.save(Player, player);
     });
-
-    if (!game) {
-      throw new NotFoundException(`Game with id ${gameId} not found`);
-    }
-
-    const existingPlayer = await this.playerRepository.findOne({
-      where: { gameId, userId },
-    });
-
-    const existingCountry = await this.playerRepository.findOne({
-      where: { gameId, country },
-    });
-
-    if (existingPlayer) {
-      throw new BadRequestException('User is already a player in this game');
-    }
-
-    if (existingCountry) {
-      throw new BadRequestException('Country is already taken in this game');
-    }
-
-    const currentPlayerCount = game.players?.length ?? 0;
-
-    if (currentPlayerCount >= game.mode.maxPlayers) {
-      throw new BadRequestException('Game is full, no available spaces');
-    }
-
-    const player = this.playerRepository.create({
-      gameId,
-      userId,
-      country,
-    });
-
-    return this.playerRepository.save(player);
   }
 
   /**
@@ -167,15 +179,18 @@ export class GameService {
 
     const saved = await this.gameRepository.save(game);
 
-    for (const polygonId of Object.keys(map)) {
-      const territory = this.territoryRepository.create({
-        gameId: saved.id,
-        ownerId: null,
-        jsonPoligonId: polygonId,
-      });
-      saved.territories.push(territory);
+    const territoriesData = Object.keys(map).map((polygonId) => ({
+      gameId: saved.id,
+      ownerId: null,
+      jsonPoligonId: polygonId,
+    }));
+    const chunkSize = 1000;
+    for (let i = 0; i < territoriesData.length; i += chunkSize) {
+      const chunk = territoriesData.slice(i, i + chunkSize);
+      // .insert() ist deutlich schneller als .save() für große Mengen
+      await this.territoryRepository.insert(chunk);
     }
-    this.territoryRepository.save(saved.territories);
+
     return this.gameRepository.save(saved);
   }
 }

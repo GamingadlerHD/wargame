@@ -63,6 +63,12 @@ export class GameController {
     return this.gameService.getSelectableCountries(+id);
   }
 
+  @Get('countries')
+  @UseGuards(PassportJwtAuthGuard)
+  getAllCountries() {
+    return this.gameService.getAllCountries();
+  }
+
   /**
    * GET /game/:id/territories
    * Returns all territories belonging to the given game.

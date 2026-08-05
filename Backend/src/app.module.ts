@@ -12,6 +12,7 @@ import { Territory } from './entities/territory.entity';
 import { Game } from './entities/game.entity';
 import { Player } from './entities/player.entity';
 import { Mode } from './entities/mode.entity';
+import { Country } from './entities/country.entity';
 
 @Module({
   imports: [
@@ -28,7 +29,7 @@ import { Mode } from './entities/mode.entity';
         username: config.get('DB_USER', 'user'),
         password: config.get('DB_PASSWORD', 'password'),
         database: config.get('DB_NAME', 'mydb'),
-        entities: [User, Territory, Game, Player, Mode],
+        entities: [User, Territory, Game, Player, Mode, Country],
         synchronize: config.get('NODE_ENV') !== 'production',
       }),
     }),
