@@ -6,8 +6,11 @@ import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:wargame/api/territory.api.dart';
+import 'package:wargame/components/TerritoryInfoPopup.dart' hide Territory;
 import 'package:wargame/utils/convertUtils.dart';
 import '../api/game.api.dart' as game_api;
+import '../api/territory.api.dart' as territory_api;
 import '../models/geojson_models.dart';
 import '../utils/coordinate_utils.dart';
 import 'geojson_layer.dart';
@@ -17,7 +20,7 @@ import '../models/territory.dart';
 import 'map_tap_layer.dart';
 
 class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
-  final List<Territory> territories;
+  final List<TerritoryUI> territories;
   final int gameId;
   final LatLng initialCenter;
   final LatLngBounds cameraBounds;
@@ -31,12 +34,12 @@ class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
   late World mapWorld;
   late Rect _boundsRect;
   late double _minAllowedZoom;
-  late final Map<String, Territory> _territoriesById;
+  late final Map<String, TerritoryUI> _territoriesById;
 
   double _baseZoom = 1.0;
   bool _scaleActive = false;
   bool _isRefreshingTerritories = false;
-  Territory? _selectedTerritory;
+  TerritoryUI? _selectedTerritory;
   async.Timer? _territoryRefreshTimer;
 
   WorldMapGame({
@@ -155,13 +158,21 @@ class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
     super.onRemove();
   }
 
-  void _selectTerritory(Territory? territory) {
+  Future<void> _selectTerritory(TerritoryUI? territory) async {
     _selectedTerritory = territory;
 
     if (territory == null) {
       debugPrint('Clicked water');
       return;
     }
+    final context = buildContext;
+    if (context == null) {
+      debugPrint('No context available for showing territory info');
+      return;
+    }
+    final TerritoryData td = await territory_api.TerritoryApi()
+        .getTerritoryData(gameId, 1);
+    await TerritoryInfoSheet.show(context, territory, td);
 
     debugPrint(
       'Selected ${territory.name}: '

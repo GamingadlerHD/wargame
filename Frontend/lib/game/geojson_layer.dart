@@ -4,7 +4,7 @@ import '../models/territory.dart';
 
 /// Renders all land polygons with culling against the camera viewport
 class GeoJsonLayer extends Component {
-  final List<Territory> territories;
+  final List<TerritoryUI> territories;
   final CameraComponent camera;
 
   GeoJsonLayer(this.territories, this.camera);

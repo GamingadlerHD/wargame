@@ -6,8 +6,8 @@ import '../models/territory.dart';
 class MapTapLayer extends Component with TapCallbacks {
   MapTapLayer({required this.territories, required this.onTerritorySelected});
 
-  final List<Territory> territories;
-  final void Function(Territory? territory) onTerritorySelected;
+  final List<TerritoryUI> territories;
+  final void Function(TerritoryUI? territory) onTerritorySelected;
 
   @override
   bool containsLocalPoint(Vector2 point) {
@@ -17,7 +17,7 @@ class MapTapLayer extends Component with TapCallbacks {
 
   @override
   void onTapUp(TapUpEvent event) {
-    Territory? selected;
+    TerritoryUI? selected;
 
     // event.localPosition is already in map-world coordinates because
     // this component is a child of mapWorld.

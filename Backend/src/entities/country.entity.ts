@@ -10,4 +10,7 @@ export class Country {
 
   @Column()
   hexColor: string;
+
+  @Column()
+  code: string;
 }

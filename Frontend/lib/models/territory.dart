@@ -1,8 +1,8 @@
 import 'package:flame/components.dart';
 import 'package:flutter/material.dart';
 
-class Territory {
-  Territory({
+class TerritoryUI {
+  TerritoryUI({
     required this.id,
     required this.name,
     required this.path,

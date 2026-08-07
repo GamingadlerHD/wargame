@@ -14,6 +14,7 @@ dependencies:
   cookie_jar: ^4.0.8
   dio_cookie_manager: ^3.1.1
   path_provider: ^2.1.1
+  flutter_svg: ^2.3.0
 
 dev_dependencies:
   flutter_test:
@@ -26,3 +27,4 @@ flutter:
     - assets/borders_ARG_2_simple750.geojson
     - assets/borders_ARG_2_simple5000.geojson
     - assets/worldSimple.geojson
+    - assets/flags/

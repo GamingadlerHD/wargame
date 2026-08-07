@@ -10,14 +10,14 @@ import '../models/geojson_models.dart';
 class ParsedGeoJson {
   ParsedGeoJson({required this.territories, required this.countryPalette});
 
-  final List<Territory> territories;
+  final List<TerritoryUI> territories;
   final List<Country> countryPalette;
 }
 
 class GeoJsonParser {
   ParsedGeoJson parse(String geoJsonString, List<Country> countryPalette) {
     final json = jsonDecode(geoJsonString) as Map<String, dynamic>;
-    final territories = <Territory>[];
+    final territories = <TerritoryUI>[];
     final countries = <String>{};
 
     if (json['type'] == 'FeatureCollection') {
@@ -80,7 +80,7 @@ class GeoJsonParser {
     }
 
     if (type == 'MultiPolygon') {
-      final result = <Territory>[];
+      final result = <TerritoryUI>[];
 
       for (var i = 0; i < coordinates.length; i++) {
         final territory = _parsePolygon(
@@ -115,7 +115,7 @@ class GeoJsonParser {
     return id;
   }
 
-  Territory? _parsePolygon(
+  TerritoryUI? _parsePolygon(
     List<dynamic> rings, {
     required String id,
     required String name,
@@ -144,7 +144,7 @@ class GeoJsonParser {
 
     final bounds = path.getBounds();
 
-    return Territory(
+    return TerritoryUI(
       id: id,
       name: name,
       country: country,
@@ -171,6 +171,6 @@ class GeoJsonParser {
 class _ParsedFeature {
   const _ParsedFeature({required this.territories, required this.countries});
 
-  final List<Territory> territories;
+  final List<TerritoryUI> territories;
   final Set<String> countries;
 }
