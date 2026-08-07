@@ -53,8 +53,8 @@ export class GameController {
    */
   @Get('joinable')
   @UseGuards(PassportJwtAuthGuard)
-  getJoinableGames() {
-    return this.gameService.getJoinableGames();
+  getJoinableGames(@Request() request) {
+    return this.gameService.getJoinableGames(request.user.userId);
   }
 
   @Get(':id/available-countries')

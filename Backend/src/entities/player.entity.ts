@@ -9,6 +9,7 @@ import {
 import { Territory } from './territory.entity';
 import { User } from 'src/users/entities/user.entity';
 import { Game } from './game.entity';
+import { Troop } from './troop.entity';
 
 @Entity('players')
 export class Player {
@@ -20,6 +21,9 @@ export class Player {
 
   @OneToMany(() => Territory, (territory) => territory.owner)
   territories: Territory[];
+
+  @OneToMany(() => Troop, (troop) => troop.player)
+  troops: Troop[];
 
   @ManyToOne(() => User, (user) => user.players)
   @JoinColumn({ name: 'userId' })

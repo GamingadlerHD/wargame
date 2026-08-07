@@ -13,6 +13,8 @@ import { Game } from './entities/game.entity';
 import { Player } from './entities/player.entity';
 import { Mode } from './entities/mode.entity';
 import { Country } from './entities/country.entity';
+import { TerritoryModule } from './territory/territory.module';
+import { TroopModule } from './troop/troop.module';
 
 @Module({
   imports: [
@@ -36,6 +38,8 @@ import { Country } from './entities/country.entity';
     UsersModule,
     AuthModule,
     GameModule,
+    TerritoryModule,
+    TroopModule,
   ],
   controllers: [AppController, FilesController],
   providers: [AppService],

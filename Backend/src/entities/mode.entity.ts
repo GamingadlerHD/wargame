@@ -1,5 +1,12 @@
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  ManyToMany,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { Game } from './game.entity';
+import { TroopBuildDetails } from './troopBuildDetails.entity';
 
 @Entity('modes')
 export class Mode {
@@ -50,6 +57,12 @@ export class Mode {
 
   @OneToMany(() => Game, (game) => game.mode)
   games: Game[];
+
+  @ManyToMany(
+    () => TroopBuildDetails,
+    (troopBuildDetails) => troopBuildDetails.availableModes,
+  )
+  availableTroops: TroopBuildDetails[];
 
   constructor(
     name: string,

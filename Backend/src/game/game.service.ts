@@ -115,13 +115,15 @@ export class GameService {
    * Returns all games that still have available space to join,
    * i.e. current player count < mode.maxPlayers.
    */
-  async getJoinableGames(): Promise<Game[]> {
+  async getJoinableGames(userId: number): Promise<Game[]> {
     const games = await this.gameRepository.find({
       relations: ['mode', 'players'],
     });
 
     return games.filter(
-      (game) => (game.players?.length ?? 0) < game.mode.maxPlayers,
+      (game) =>
+        (game.players?.length ?? 0) < game.mode.maxPlayers &&
+        !game.players?.some((player) => player.userId === userId),
     );
   }
 
