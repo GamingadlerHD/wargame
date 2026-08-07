@@ -15,6 +15,9 @@ import { Mode } from './entities/mode.entity';
 import { Country } from './entities/country.entity';
 import { TerritoryModule } from './territory/territory.module';
 import { TroopModule } from './troop/troop.module';
+import { TroopBuildDetails } from './entities/troopBuildDetails.entity';
+import { Troop } from './entities/troop.entity';
+import { Task } from './entities/task.entity';
 
 @Module({
   imports: [
@@ -31,7 +34,17 @@ import { TroopModule } from './troop/troop.module';
         username: config.get('DB_USER', 'user'),
         password: config.get('DB_PASSWORD', 'password'),
         database: config.get('DB_NAME', 'mydb'),
-        entities: [User, Territory, Game, Player, Mode, Country],
+        entities: [
+          User,
+          Territory,
+          Game,
+          Player,
+          Mode,
+          Country,
+          TroopBuildDetails,
+          Troop,
+          Task,
+        ],
         synchronize: config.get('NODE_ENV') !== 'production',
       }),
     }),

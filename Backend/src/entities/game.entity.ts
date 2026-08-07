@@ -9,6 +9,7 @@ import {
 import { Mode } from './mode.entity';
 import { Territory } from './territory.entity';
 import { Player } from './player.entity';
+import { Task } from './task.entity';
 
 @Entity('games')
 export class Game {
@@ -24,6 +25,9 @@ export class Game {
 
   @OneToMany(() => Territory, (territory) => territory.game)
   territories: Territory[];
+
+  @OneToMany(() => Task, (task) => task.game)
+  tasks: Task[];
 
   @OneToMany(() => Player, (player) => player.game)
   players: Player[];

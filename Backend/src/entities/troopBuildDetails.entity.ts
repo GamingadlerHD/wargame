@@ -3,6 +3,8 @@ import {
   Entity,
   JoinColumn,
   ManyToMany,
+  ManyToOne,
+  OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
@@ -17,12 +19,8 @@ export class TroopBuildDetails {
   @ManyToMany(() => Mode, (mode) => mode.availableTroops)
   availableModes: Mode[];
 
-  @OneToOne(() => Troop, (troop) => troop.buildDetails)
-  @JoinColumn({ name: 'troopId' })
-  entity: Troop;
-
-  @Column()
-  troopId: number;
+  @OneToMany(() => Troop, (troop) => troop.buildDetails)
+  troops: Troop[];
 
   @Column()
   health: number;

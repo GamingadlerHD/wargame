@@ -29,9 +29,7 @@ export class Troop {
   @Column()
   territoryId: number;
 
-  @OneToOne(() => TroopBuildDetails, (details) => details.entity, {
-    cascade: true,
-  })
+  @ManyToOne(() => TroopBuildDetails, (buildDetails) => buildDetails.troops)
   @JoinColumn({ name: 'buildDetailsId' })
   buildDetails: TroopBuildDetails;
 

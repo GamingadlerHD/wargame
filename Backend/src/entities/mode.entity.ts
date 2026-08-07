@@ -1,6 +1,7 @@
 import {
   Column,
   Entity,
+  JoinTable,
   ManyToMany,
   OneToMany,
   PrimaryGeneratedColumn,
@@ -62,6 +63,11 @@ export class Mode {
     () => TroopBuildDetails,
     (troopBuildDetails) => troopBuildDetails.availableModes,
   )
+  @JoinTable({
+    name: 'troop_build_details_modes', // optional explicit junction table name
+    joinColumn: { name: 'troopBuildDetailsId' },
+    inverseJoinColumn: { name: 'modeId' },
+  })
   availableTroops: TroopBuildDetails[];
 
   constructor(
