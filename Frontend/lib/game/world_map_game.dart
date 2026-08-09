@@ -165,14 +165,15 @@ class WorldMapGame extends FlameGame with ScrollDetector, ScaleDetector {
       debugPrint('Clicked water');
       return;
     }
+
     final context = buildContext;
     if (context == null) {
       debugPrint('No context available for showing territory info');
       return;
     }
     final TerritoryData td = await territory_api.TerritoryApi()
-        .getTerritoryData(gameId, 1);
-    await TerritoryInfoSheet.show(context, territory, td);
+        .getTerritoryData(gameId, territory.poligonId);
+    await TerritoryInfoSheet.show(context, territory, td, gameId: gameId);
 
     debugPrint(
       'Selected ${territory.name}: '

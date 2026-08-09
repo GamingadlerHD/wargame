@@ -1,28 +1,34 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:wargame/api/territory.api.dart';
+import 'package:wargame/api/troop.api.dart';
 import 'package:wargame/models/territory.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 /// Mock territory class for the sake of the UI demonstration.
 /// Remove this and use your actual model in production.
 
-class TerritoryInfoSheet extends StatelessWidget {
+class TerritoryInfoSheet extends StatefulWidget {
   const TerritoryInfoSheet({
     super.key,
     required this.territoryUI,
     required this.territoryData,
+    required this.gameId,
   });
 
   final TerritoryUI territoryUI;
   final TerritoryData territoryData;
 
-  static Future<void> show(
+  /// Needed for every /troops/:gameId/* call.
+  final int gameId;
+
+  static Future show(
     BuildContext context,
     TerritoryUI territoryUI,
-    TerritoryData territoryData,
-  ) {
-    return showModalBottomSheet<void>(
+    TerritoryData territoryData, {
+    required int gameId,
+  }) {
+    return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -30,8 +36,134 @@ class TerritoryInfoSheet extends StatelessWidget {
       builder: (context) => TerritoryInfoSheet(
         territoryUI: territoryUI,
         territoryData: territoryData,
+        gameId: gameId,
       ),
     );
+  }
+
+  @override
+  State<TerritoryInfoSheet> createState() => _TerritoryInfoSheetState();
+}
+
+class _TerritoryInfoSheetState extends State<TerritoryInfoSheet> {
+  final TroopApi _troopApi = TroopApi();
+
+  bool _isLoadingTypes = true;
+  List<TroopBuildDetails> _troopTypes = [];
+  String? _typesError;
+
+  bool _isLoadingTroops = true;
+  List<Troop> _troopsOnField = [];
+
+  // Id of the troop type currently being submitted, so we can show a
+  // spinner on its button and block double-taps.
+  int? _buildingTroopTypeId;
+
+  static const List<String> _mockTroopNames = [
+    'Infantry',
+    'Cavalry',
+    'Artillery',
+    'Tank Division',
+    'Scout Unit',
+    'Elite Guard',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTroopTypes();
+    _loadTroopsOnField();
+  }
+
+  Future _loadTroopTypes() async {
+    setState(() {
+      _isLoadingTypes = true;
+      _typesError = null;
+    });
+    try {
+      final types = await _troopApi.getAvailableTroopTypes(widget.gameId);
+      if (!mounted) return;
+      setState(() {
+        _troopTypes = types;
+        _isLoadingTypes = false;
+      });
+    } on TroopApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _typesError = e.message;
+        _isLoadingTypes = false;
+      });
+    }
+  }
+
+  Future _loadTroopsOnField() async {
+    setState(() => _isLoadingTroops = true);
+    try {
+      final troops = await _troopApi.getTroopsByPoligon(
+        widget.gameId,
+        widget.territoryData.id as String,
+      );
+      if (!mounted) return;
+      setState(() {
+        _troopsOnField = troops;
+        _isLoadingTroops = false;
+      });
+    } on TroopApiException {
+      // Non-critical for this view - fall back to the mock population
+      // count already shown in territoryUI.
+      if (!mounted) return;
+      setState(() => _isLoadingTroops = false);
+    }
+  }
+
+  Future _onBuildPressed(TroopBuildDetails type) async {
+    if (_buildingTroopTypeId != null) return;
+
+    setState(() => _buildingTroopTypeId = type.id);
+    try {
+      final task = await _troopApi.createBuildTask(
+        gameId: widget.gameId,
+        territoryId: widget.territoryUI.poligonId,
+        troopBuildDetailsId: type.id,
+      );
+      if (!mounted) return;
+      final secondsLeft = task.finishTime.difference(DateTime.now()).inSeconds;
+      _showSnack(
+        '${_troopTypeName(type.id)} build started - ready in ${secondsLeft}s',
+      );
+    } on TroopApiException catch (e) {
+      if (!mounted) return;
+      _showSnack(e.message, isError: true);
+    } finally {
+      if (mounted) setState(() => _buildingTroopTypeId = null);
+    }
+  }
+
+  void _showSnack(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.redAccent : null,
+      ),
+    );
+  }
+
+  String _troopTypeName(int id) => _mockTroopNames[id % _mockTroopNames.length];
+
+  /// Placeholder pricing - the backend has no price field yet, so this
+  /// derives a plausible cost from the troop's stats. Swap this out once
+  /// TroopBuildDetails exposes a real `cost`.
+  int _mockPrice(TroopBuildDetails type) =>
+      100 + type.health * 2 + type.attackPower * 5;
+
+  String _formatBuildTime(int buildTimeMS) {
+    final duration = Duration(milliseconds: buildTimeMS);
+    if (duration.inMinutes >= 1) {
+      final minutes = duration.inMinutes;
+      final seconds = duration.inSeconds % 60;
+      return '${minutes}m ${seconds}s';
+    }
+    return '${duration.inSeconds}s';
   }
 
   @override
@@ -78,6 +210,8 @@ class TerritoryInfoSheet extends StatelessWidget {
                         _buildTerritoryDetails(theme),
                         const SizedBox(height: 24),
                         _buildUpgradeView(theme),
+                        const SizedBox(height: 24),
+                        _buildTroopTypesSection(theme),
                       ],
                     ),
                   ),
@@ -125,7 +259,7 @@ class TerritoryInfoSheet extends StatelessWidget {
             ),
             clipBehavior: Clip.antiAlias,
             child: SvgPicture.asset(
-              'assets/flags/${territoryData.ownerCountryCode.toLowerCase()}.svg',
+              'assets/flags/${widget.territoryData.ownerCountryCode.toLowerCase()}.svg',
               fit: BoxFit.cover,
             ),
           ),
@@ -136,7 +270,7 @@ class TerritoryInfoSheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "${territoryData.ownerCountryName.toUpperCase()} (${territoryUI.country.toUpperCase()})",
+                  "${widget.territoryData.ownerCountryName.toUpperCase()} (${widget.territoryUI.country.toUpperCase()})",
                   style: TextStyle(
                     color: colorScheme.onSurfaceVariant,
                     fontSize: 12,
@@ -145,7 +279,7 @@ class TerritoryInfoSheet extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  territoryUI.name.toUpperCase(),
+                  widget.territoryUI.name.toUpperCase(),
                   style: TextStyle(
                     color: colorScheme.onSurface,
                     fontSize: 22,
@@ -175,6 +309,9 @@ class TerritoryInfoSheet extends StatelessWidget {
 
   Widget _buildTerritoryDetails(ThemeData theme) {
     final colorScheme = theme.colorScheme;
+    final troopsCount = _isLoadingTroops
+        ? widget.territoryUI.troops
+        : _troopsOnField.length;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -190,13 +327,13 @@ class TerritoryInfoSheet extends StatelessWidget {
             theme,
             Icons.groups,
             'POPULATION',
-            territoryUI.population.toString(),
+            widget.territoryUI.population.toString(),
           ),
           _buildDetailItem(
             theme,
             Icons.military_tech,
             'TROOPS',
-            territoryUI.troops.toString(),
+            troopsCount.toString(),
           ),
           _buildDetailItem(theme, Icons.factory, 'PRODUCTION', '${1 + 1}/hr'),
         ],
@@ -461,6 +598,254 @@ class TerritoryInfoSheet extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  // -----------------------------------------------------------------------
+  // TROOP TYPES SECTION - GET /troops/:gameId/types + POST /troops/:gameId/build
+  // -----------------------------------------------------------------------
+
+  Widget _buildTroopTypesSection(ThemeData theme) {
+    final colorScheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'AVAILABLE TROOPS',
+          style: TextStyle(
+            color: colorScheme.onSurface,
+            fontSize: 14,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        _buildTroopTypesBody(theme),
+      ],
+    );
+  }
+
+  Widget _buildTroopTypesBody(ThemeData theme) {
+    final colorScheme = theme.colorScheme;
+
+    if (_isLoadingTypes) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Center(
+          child: CircularProgressIndicator(color: colorScheme.primary),
+        ),
+      );
+    }
+
+    if (_typesError != null) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest.withOpacity(0.6),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: colorScheme.error.withOpacity(0.6)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.error_outline, color: colorScheme.error, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _typesError!,
+                style: TextStyle(color: colorScheme.error, fontSize: 12),
+              ),
+            ),
+            TextButton(onPressed: _loadTroopTypes, child: const Text('RETRY')),
+          ],
+        ),
+      );
+    }
+
+    if (_troopTypes.isEmpty) {
+      return Text(
+        'No troop types available for this mode.',
+        style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 12),
+      );
+    }
+
+    return Column(
+      children: [
+        for (final type in _troopTypes) ...[
+          _buildTroopTypeCard(theme, type),
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildTroopTypeCard(ThemeData theme, TroopBuildDetails type) {
+    final colorScheme = theme.colorScheme;
+    final isBuilding = _buildingTroopTypeId == type.id;
+    final isAnyBuilding = _buildingTroopTypeId != null;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: colorScheme.outline, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: theme.shadowColor.withOpacity(0.3),
+            blurRadius: 6,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          // Icon badge
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: colorScheme.outline.withOpacity(0.5)),
+            ),
+            child: Icon(
+              Icons.military_tech,
+              color: colorScheme.primary,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Name + stats
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _troopTypeName(type.id),
+                  style: TextStyle(
+                    color: colorScheme.onSurface,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    _buildMiniStat(theme, Icons.favorite, '${type.health}'),
+                    const SizedBox(width: 10),
+                    _buildMiniStat(theme, Icons.bolt, '${type.attackPower}'),
+                    const SizedBox(width: 10),
+                    _buildMiniStat(
+                      theme,
+                      Icons.timer,
+                      _formatBuildTime(type.buildTimeMS),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.monetization_on,
+                      color: Colors.amber.shade600,
+                      size: 12,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${_mockPrice(type)}g',
+                      style: TextStyle(
+                        color: Colors.amber.shade600,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Build button
+          _buildBuildButton(
+            theme,
+            isBuilding: isBuilding,
+            disabled: isAnyBuilding,
+            onTap: () => _onBuildPressed(type),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniStat(ThemeData theme, IconData icon, String value) {
+    final colorScheme = theme.colorScheme;
+    return Row(
+      children: [
+        Icon(icon, color: colorScheme.onSurfaceVariant, size: 12),
+        const SizedBox(width: 3),
+        Text(
+          value,
+          style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 11),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBuildButton(
+    ThemeData theme, {
+    required bool isBuilding,
+    required bool disabled,
+    required VoidCallback onTap,
+  }) {
+    final colorScheme = theme.colorScheme;
+    final isDisabled = disabled && !isBuilding;
+
+    return GestureDetector(
+      onTap: isDisabled ? null : onTap,
+      child: Container(
+        width: 76,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          border: Border.all(
+            color: isDisabled
+                ? colorScheme.outline.withOpacity(0.4)
+                : colorScheme.primary,
+            width: 1.5,
+          ),
+          borderRadius: BorderRadius.circular(4),
+          gradient: isDisabled
+              ? null
+              : LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    colorScheme.primary.withOpacity(0.2),
+                    Colors.transparent,
+                  ],
+                ),
+        ),
+        child: isBuilding
+            ? SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: colorScheme.primary,
+                ),
+              )
+            : Text(
+                'BUILD',
+                style: TextStyle(
+                  color: isDisabled ? colorScheme.outline : colorScheme.primary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.0,
+                ),
+              ),
+      ),
     );
   }
 }

@@ -71,6 +71,7 @@ class GeoJsonParser {
       final territory = _parsePolygon(
         coordinates,
         id: id,
+        poligonId: int.parse(id),
         name: name,
         country: country,
       );
@@ -87,6 +88,7 @@ class GeoJsonParser {
           coordinates[i] as List<dynamic>,
           // A multipolygon needs unique IDs for every separated island.
           id: '${id}_$i',
+          poligonId: i,
           name: name,
           country: country,
         );
@@ -118,6 +120,7 @@ class GeoJsonParser {
   TerritoryUI? _parsePolygon(
     List<dynamic> rings, {
     required String id,
+    required int poligonId,
     required String name,
     required String country,
   }) {
@@ -146,6 +149,7 @@ class GeoJsonParser {
 
     return TerritoryUI(
       id: id,
+      poligonId: poligonId,
       name: name,
       country: country,
       outerRing: outerRing,

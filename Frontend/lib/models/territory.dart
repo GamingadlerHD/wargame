@@ -8,6 +8,7 @@ class TerritoryUI {
     required this.path,
     required this.boundingBox,
     required this.country,
+    required this.poligonId,
     this.outerRing = const [],
     this.holes = const [],
     this.population = 0,
@@ -18,6 +19,7 @@ class TerritoryUI {
   }) : buildings = buildings ?? [];
 
   final String id;
+  final int poligonId;
   final String name;
   final String country;
 
