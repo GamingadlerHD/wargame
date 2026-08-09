@@ -18,6 +18,9 @@ export class Territory {
   @Column()
   jsonPoligonId: string;
 
+  @Column()
+  defaultOwnerCountry: string;
+
   @ManyToOne(() => Game, (game) => game.territories)
   @JoinColumn({ name: 'gameId' })
   game: Game;

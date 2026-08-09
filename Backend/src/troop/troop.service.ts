@@ -83,29 +83,37 @@ export class TroopService {
     gameId: number,
   ): Promise<Task> {
     const territory = await this.territoryRepo.findOne({
-      where: { id: dto.territoryId, gameId },
+      where: { jsonPoligonId: dto.territoryId.toString(), gameId },
     });
-    const playerId = await this.playerRepo
-      .findOne({
-        where: { id: userId, gameId },
-      })
-      .then((player) => player?.id);
+    const player = await this.playerRepo.findOne({
+      where: { userId, gameId },
+    });
 
-    if (!territory || !playerId) {
+    if (!territory) {
       throw new NotFoundException(
         `Territory ${dto.territoryId} not found in game ${gameId}`,
       );
     }
 
-    if (territory.ownerId !== playerId) {
+    if (!player) {
+      throw new NotFoundException(
+        `Player ${userId} not found in game ${gameId}`,
+      );
+    }
+    const isDefaultOwner = territory.defaultOwnerCountry === player.country;
+
+    if (
+      (territory.ownerId !== player.id && territory.ownerId) ||
+      (!isDefaultOwner && territory.ownerId !== player.id)
+    ) {
       throw new ForbiddenException(
         'Player does not own the field they are trying to build on',
       );
     }
 
     const troop = this.troopRepo.create({
-      playerId: playerId,
-      territoryId: dto.territoryId,
+      playerId: player.id,
+      territory: territory,
       buildDetailsId: dto.troopBuildDetailsId,
     });
 
@@ -114,7 +122,7 @@ export class TroopService {
     //mock return
     return this.taskRepo.create({
       gameId,
-      playerId: playerId,
+      playerId: player.id,
       territoryId: dto.territoryId,
       troopBuildDetailsId: dto.troopBuildDetailsId,
       finishTime: new Date(Date.now() + 10000),

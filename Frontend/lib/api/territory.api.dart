@@ -6,6 +6,7 @@ class TerritoryData {
   final int id;
   final String ownerCountryCode;
   final String ownerCountryName;
+  final bool isOwner;
   final List<(String, int)> productionDetails;
   final List<(String, int)> buildingDetails;
 
@@ -13,6 +14,7 @@ class TerritoryData {
     required this.id,
     required this.ownerCountryCode,
     required this.ownerCountryName,
+    required this.isOwner,
     required this.productionDetails,
     required this.buildingDetails,
   });
@@ -21,6 +23,7 @@ class TerritoryData {
     id: json['id'] as int,
     ownerCountryCode: json['ownerCountryCode'] as String,
     ownerCountryName: json['ownerCountryName'] as String,
+    isOwner: json['isOwner'] as bool,
     productionDetails: (json['productionDetails'] as List<dynamic>)
         .map((e) => (e['type'] as String, e['level'] as int))
         .toList(),
@@ -56,17 +59,17 @@ class TerritoryApi {
     return e.response?.statusMessage ?? fallback;
   }
 
-  /// GET /game/:id/territories
   Future<TerritoryData> getTerritoryData(int gameId, int territoryId) async {
-    final prod = [('Money', 1)];
-    final bld = [('Office', 1), ('Barracks', 1)];
-    final mockReturn = TerritoryData(
-      id: territoryId,
-      productionDetails: prod,
-      buildingDetails: bld,
-      ownerCountryCode: "ch",
-      ownerCountryName: "Switzerland",
-    );
-    return mockReturn;
+    try {
+      return await authedApiCall(
+        (dio) => dio.get('/territory/${gameId}/${territoryId}'),
+        (response) =>
+            TerritoryData.fromJson(response.data as Map<String, dynamic>),
+      );
+    } on DioException catch (e) {
+      throw TerritoryApiException(
+        _extractMessage(e, 'Failed to load territory data'),
+      );
+    }
   }
 }

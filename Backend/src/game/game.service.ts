@@ -184,8 +184,10 @@ export class GameService {
     const territoriesData = Object.keys(map).map((polygonId) => ({
       gameId: saved.id,
       ownerId: null,
+      defaultOwnerCountry: map[polygonId],
       jsonPoligonId: polygonId,
     }));
+
     const chunkSize = 1000;
     for (let i = 0; i < territoriesData.length; i += chunkSize) {
       const chunk = territoriesData.slice(i, i + chunkSize);
